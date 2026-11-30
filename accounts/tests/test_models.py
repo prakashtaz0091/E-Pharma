@@ -2,8 +2,8 @@ from django.contrib.auth.models import Group
 from django.test import TestCase
 
 from branches.models import Branch
-from .models import User
-from .roles import Role
+from ..models import User
+from ..roles import Role
 
 
 class RoleTests(TestCase):
