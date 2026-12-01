@@ -30,6 +30,18 @@ class IsBranchAdminOrAbove(HasRole):
         )
 
 
+class IsBranchAdminOrReadOnly(HasRole):
+    """Any role may read; writes need Branch Admin or above."""
+
+    def has_permission(self, request, view):
+        if not super().has_permission(request, view):
+            return False
+        return request.method in SAFE_METHODS or request.user.role in (
+            Role.SUPER_ADMIN,
+            Role.BRANCH_ADMIN,
+        )
+
+
 class CanManageUser(BasePermission):
     """Object-level rule: Branch Admins may modify only Staff whose branches
     are all within the admin's own branches. Super Admin may modify anyone."""
