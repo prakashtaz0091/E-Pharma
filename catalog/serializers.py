@@ -15,11 +15,12 @@ class CategorySerializer(serializers.ModelSerializer):
 class MedicineSerializer(serializers.ModelSerializer):
     category_name = serializers.CharField(source="category.name", read_only=True)
     nearest_expiry = serializers.DateField(read_only=True)  # annotated in the view
+    total_quantity = serializers.IntegerField(read_only=True)  # annotated in the view
 
     class Meta:
         model = Medicine
         fields = ["id", "name", "generic_name", "sku", "category", "category_name",
-                  "price", "nearest_expiry", "is_active", "created_at", "updated_at"]
+                  "price", "nearest_expiry", "is_active", "created_at", "updated_at", "total_quantity"]
         read_only_fields = ["id", "is_active", "created_at", "updated_at"]
 
     def validate_price(self, value):

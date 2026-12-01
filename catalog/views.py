@@ -1,7 +1,8 @@
 from datetime import timedelta
 
 import django_filters
-from django.db.models import Min, ProtectedError, Q
+from django.db.models import Min, ProtectedError, Q, Sum
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import viewsets
@@ -10,12 +11,7 @@ from rest_framework.exceptions import APIException
 from accounts.permissions import HasRole, IsBranchAdminOrAbove, IsSuperAdmin
 from .models import Batch, Category, Medicine
 from .serializers import BatchSerializer, CategorySerializer, MedicineSerializer
-
-
-class Conflict(APIException):
-    status_code = 409
-    default_detail = "This record is referenced by other data and cannot be deleted."
-    default_code = "conflict"
+from config.api_errors import Conflict
 
 
 class CatalogViewSet(viewsets.ModelViewSet):
@@ -53,11 +49,22 @@ class MedicineViewSet(CatalogViewSet):
     ordering_fields = ["name", "price", "created_at"]
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return Medicine.objects.none()
+        today = timezone.localdate()
+        branch_ids = list(self.request.user.accessible_branches().values_list("pk", flat=True))
         qs = Medicine.objects.select_related("category").annotate(
             nearest_expiry=Min(
-                "batches__expiry_date",
-                filter=Q(batches__expiry_date__gte=timezone.localdate()),
-            )
+                "batches__expiry_date", filter=Q(batches__expiry_date__gte=today)
+            ),
+            total_quantity=Coalesce(
+                Sum(
+                    "batches__stocks__quantity",
+                    filter=Q(batches__expiry_date__gte=today,
+                             batches__stocks__branch_id__in=branch_ids),
+                ),
+                0,
+            ),
         )
         if self.request.query_params.get("include_inactive") != "true":
             qs = qs.filter(is_active=True)

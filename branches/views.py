@@ -2,6 +2,8 @@ from rest_framework import viewsets
 
 from accounts.permissions import HasRole, IsSuperAdmin
 from .serializers import BranchSerializer
+from django.db.models import ProtectedError
+from config.api_errors import Conflict
 
 
 class BranchViewSet(viewsets.ModelViewSet):
@@ -16,3 +18,9 @@ class BranchViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         return self.request.user.accessible_branches()
+    
+    def perform_destroy(self, instance):
+        try:
+            instance.delete()
+        except ProtectedError:
+            raise Conflict("This branch has stock or history. Deactivate it (is_active=false) instead.")

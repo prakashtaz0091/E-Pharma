@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     "accounts",
     "branches",
     "catalog",
+    "inventory",
 ]
 
 AUTH_USER_MODEL = "accounts.User"
