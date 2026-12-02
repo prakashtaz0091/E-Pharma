@@ -5,11 +5,13 @@ from rest_framework.views import APIView
 from .models import User
 from .permissions import CanManageUser, HasRole, IsBranchAdminOrAbove
 from .serializers import MeSerializer, UserSerializer
+from drf_spectacular.utils import extend_schema
 
 
 class MeView(APIView):
     permission_classes = [HasRole]
 
+    @extend_schema(responses=MeSerializer)
     def get(self, request):
         return Response(MeSerializer(request.user).data)
 
@@ -21,6 +23,8 @@ class UserViewSet(viewsets.ModelViewSet):
     permission_classes = [IsBranchAdminOrAbove, CanManageUser]
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return User.objects.none()
         actor = self.request.user
         qs = User.objects.prefetch_related("branches", "groups").order_by("username")
         if actor.is_super_admin:

@@ -143,6 +143,8 @@ REST_FRAMEWORK = {
         "rest_framework.filters.SearchFilter",
         "rest_framework.filters.OrderingFilter",
     ],
+    
+    "EXCEPTION_HANDLER": "config.api_errors.exception_handler",
 }
 
 SIMPLE_JWT = {
@@ -150,9 +152,41 @@ SIMPLE_JWT = {
     "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
 }
 
+API_DESCRIPTION = """
+Multi-branch pharmacy backend: roles, branch-scoped inventory, and billing.
+
+## Authentication
+`POST /api/auth/token/` with `username` and `password`, then click **Authorize**
+and paste the `access` token. Use `/api/auth/token/refresh/` when it expires.
+
+## Roles
+| Role | Can do |
+|---|---|
+| **Super Admin** | Everything, across all branches. |
+| **Branch Admin** | Manage Staff, stock, and invoices in own branches; create/edit catalog. |
+| **Staff** | Read catalog and stock; create sales; see own invoices. |
+
+Data outside your branches returns **404**, not 403, so its existence is not revealed.
+
+## Errors
+Field validation errors (400) look like `{"price": ["..."]}`.
+Every other error looks like `{"detail": "...", "code": "..."}`.
+Common codes: `not_authenticated` (401), `permission_denied` (403), `not_found` (404),
+`insufficient_stock` (409), `conflict` (409).
+
+## Safe retries
+`POST /api/invoices/` accepts an `Idempotency-Key` header. Repeating a request with the
+same key returns the original invoice (HTTP 200) and never deducts stock twice.
+"""
+
 SPECTACULAR_SETTINGS = {
     "TITLE": "Mini Pharmacy Management API",
-    "DESCRIPTION": "Multi-branch pharmacy backend: roles, inventory, billing.",
+    "DESCRIPTION": API_DESCRIPTION,
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": True,
+    "SWAGGER_UI_SETTINGS": {
+        "persistAuthorization": True,   # keep the token across page reloads
+        "displayRequestDuration": True,
+    },
 }

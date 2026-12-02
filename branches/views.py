@@ -4,7 +4,7 @@ from accounts.permissions import HasRole, IsSuperAdmin
 from .serializers import BranchSerializer
 from django.db.models import ProtectedError
 from config.api_errors import Conflict
-
+from .models import Branch
 
 class BranchViewSet(viewsets.ModelViewSet):
     """Super Admin: full CRUD. Branch Admin / Staff: read-only, own branches."""
@@ -17,6 +17,8 @@ class BranchViewSet(viewsets.ModelViewSet):
         return [IsSuperAdmin()]
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return Branch.objects.none()
         return self.request.user.accessible_branches()
     
     def perform_destroy(self, instance):
